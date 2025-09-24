@@ -1,0 +1,23 @@
+name: Send daily time slots
+
+on:
+  schedule:
+    # GitHub Actions запускається по UTC
+    # 21:00 UTC = 00:00 за Києвом (UTC+3)
+    - cron: '0 21 * * *'
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send 24 slots to Discord webhook
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          for h in $(seq 0 23); do
+            start=$(printf "%02d:00" $h)
+            end=$(printf "%02d:00" $(( (h+1) % 24 )))
+            payload="{\"content\":\"${start} - ${end}\"}"
+            curl -s -H "Content-Type: application/json" -X POST -d "$payload" "$WEBHOOK"
+            sleep 1
+          done
